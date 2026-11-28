@@ -28,6 +28,10 @@ _Avoid_: Jumlah, amount, harga
 Teks singkat tentang isi sebuah Transaksi.
 _Avoid_: Keterangan, catatan, note
 
+**Sumber**:
+Asal sebuah Transaksi: dicatat Asisten atau lewat Koreksi Manual.
+_Avoid_: Origin, channel
+
 **Kategori**:
 Label pengelompokan Transaksi dari daftar milik seorang Pengguna, tidak terikat ke Jenis. Nama Kategori unik per Pengguna tanpa membedakan huruf besar-kecil.
 _Avoid_: Tag, label

@@ -15,7 +15,7 @@ Struktur yang direncanakan; di-refresh setelah scaffolding selesai.
 | `scripts/` | CLI pemilik, mis. `undangan.ts` |
 | `drizzle/` | Migrasi hasil drizzle-kit |
 | `evals/` | Skrip eval kualitas model dengan contoh chat Indonesia (manual) |
-| `design/` | `aimoneymonitor.pen`, acuan visual semua layar |
+| `design/` | `aimoneymonitor.fig` (OpenPencil), acuan visual semua layar |
 | `docs/adr/` | Keputusan arsitektur |
 | `.kiro/specs/` | Spec per fitur (requirements, design, tasks) |
 
@@ -24,7 +24,7 @@ Struktur yang direncanakan; di-refresh setelah scaffolding selesai.
 - **Bahasa nama:**
   - Istilah domain memakai bahasa Indonesia sesuai `GLOSSARY.md`, istilah teknis tetap Inggris. Contoh: tabel `transaksi`, kolom `pengguna_id`, fungsi `catatTransaksi()`, `requirePengguna()`.
   - Komentar kode dan commit message bahasa Inggris.
-- **Modul domain:** fungsi menerima `penggunaId` sebagai argumen pertama dan tidak mengimpor dari `$app/*` atau Svelte. Route tinggal memanggilnya.
+- **Modul domain:** fungsi menerima `db` sebagai argumen pertama lalu `penggunaId`, dan tidak mengimpor dari `$app/*` atau Svelte. Route, CLI, test (PGlite), dan nanti bot Telegram memberi `db` masing-masing tanpa mock modul.
 - **Asisten terpisah dari UI:**
   - `src/lib/server/asisten/` tidak mengimpor dari `src/routes/`, `$app/*`, atau komponen Svelte, supaya bot Telegram (rilis 2) memakai modul yang sama.
   - Client model masuk lewat parameter/interface, jadi test bisa memakai client palsu.

@@ -21,7 +21,14 @@ Keputusan stack dan alasannya ada di `docs/adr/`. Versi library dibaca dari `pac
 - `pnpm db:generate` / `pnpm db:migrate`: migrasi drizzle-kit.
 - `pnpm undangan tambah|hapus|daftar <email>`: kelola Daftar Undangan; selalu mencetak database tujuan sebelum jalan.
 
-CI GitHub Actions menjalankan `check`, `lint`, dan `test` di setiap push/PR ke `develop`. Production Vercel di-deploy dari `develop`; branch `feat/...` mendapat preview.
+CI GitHub Actions menjalankan `check`, `lint`, dan `test` di setiap push/PR ke `develop`.
+
+## Deploy
+
+- Hanya `develop` yang di-deploy, ke production di domain bawaan `*.vercel.app`. Preview deploy dimatikan: URL preview berubah-ubah sehingga redirect Google OAuth tidak cocok. Branch `feat/...` dites lokal.
+- Database: production memakai branch Neon `main`, lokal memakai `dev`.
+- Migrasi ke production dijalankan manual (`pnpm db:migrate` dengan `DATABASE_URL` production) sebelum fitur yang butuh perubahan skema di-deploy.
+- Redirect URL Google OAuth: `http://localhost:3100` dan domain production saja.
 
 ## Aturan teknis
 
