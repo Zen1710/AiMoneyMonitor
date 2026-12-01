@@ -1,62 +1,152 @@
 # Implementation Plan
 
+Setiap task punya **Maksud** (kenapa task ini ada dan kenapa di urutan ini), langkah kerja, dan **Selesai bila** (cara memastikan task tuntas sebelum dicentang). Task dikerjakan berurutan; task 5 boleh dikerjakan kapan saja sebelum task 6.
+
 - [ ] 1. Scaffolding dan setup layanan (manual: Naufal; Claude memberi checklist dan me-review)
-  - `pnpm dlx sv create`: SvelteKit + TypeScript, ESLint, Prettier, Vitest; `pnpm dev --port 3100` jalan
-  - Install Drizzle + drizzle-kit, `@neondatabase/serverless`, Better Auth + `@better-auth/drizzle-adapter`, PGlite, `@anthropic-ai/sdk`, `@sveltejs/adapter-vercel`
-  - Neon: project region Singapura, branch `main` (production) dan `dev`
-  - Vercel: project terhubung ke repo, preview deploy mati, promote production menunggu GitHub checks
-  - Google OAuth Client: redirect `http://localhost:3100/api/auth/callback/google` (domain production ditambah di task 4)
-  - Anthropic: API key + spend limit bulanan
-  - `.env` terisi, `.env.example` kosong di-commit, `.gitignore` menutup `.env*`
-  - Review Claude: struktur folder, config, `.gitignore`, `git diff --staged` bebas rahasia
+  - **Maksud:** menyiapkan kerangka project dan semua akun layanan sebelum ada kode fitur. Dikerjakan manual oleh Naufal supaya paham setiap bagian setup; Claude memastikan hasilnya aman dan sesuai `tech.md`.
+  - Scaffold SvelteKit di folder repo (`pnpm dlx sv create .`) dengan TypeScript, ESLint, Prettier, Vitest, adapter Vercel. Script `dev` diubah ke `vite dev --port 3100` supaya tidak bentrok dengan project lain.
+  - Install dependency inti:
+    - Drizzle + drizzle-kit: ORM dan migrasi
+    - `@neondatabase/serverless`: driver Neon
+    - Better Auth + `@better-auth/drizzle-adapter`: login
+    - PGlite: Postgres di memori untuk test
+    - `@anthropic-ai/sdk`: dipakai mulai spec `asisten-chat`, dipasang sekarang supaya setup selesai sekali jalan
+  - Neon: project region Singapura (dekat Indonesia), branch `main` untuk production dan `dev` untuk development. Dua branch memisahkan data asli dari data coba-coba.
+  - Vercel: project terhubung ke repo, production branch `develop`, promote production menunggu GitHub checks. Ini mencegah commit yang gagal CI tayang.
+  - Google OAuth Client (Web application, mode Testing) dengan redirect `http://localhost:3100/api/auth/callback/google`. Domain production ditambahkan di task 4, setelah URL Vercel diketahui.
+  - Anthropic: API key + spend limit bulanan (mis. $5) sebagai pengaman biaya di luar aplikasi.
+  - `.env` terisi; `.env.example` dengan nama variabel tanpa nilai; `.gitignore` menutup `.env*` kecuali `.env.example`.
+  - Review Claude: struktur folder, `package.json`, `vite.config.ts`, `.gitignore`, dan `git diff --staged` bebas rahasia. Setelah itu commit scaffolding dengan persetujuan Naufal.
+  - **Selesai bila:** `pnpm dev --port 3100` membuka halaman bawaan SvelteKit; `pnpm check`, `pnpm lint`, `pnpm test` jalan tanpa error; tidak ada nilai rahasia di commit.
   - _Requirements: (prefactor)_
 
 - [ ] 2. Fondasi database dan aturan data, teruji di PGlite
-  - `buatDb(url)` (`neon-http`) dan `buatDbTest()` (PGlite + semua migrasi) di `src/lib/server/db/`
-  - Schema Better Auth (`npx auth@latest generate`) + tabel `daftar_undangan`, `kategori`, `transaksi` beserta constraint
-  - Migrasi custom: trigger `user_kategori_awal`, `kategori_bawaan_terkunci`, `transaksi_diubah_pada`
-  - Test tiap kriteria terhadap PGlite: Kategori awal dan atomisitasnya, unik tanpa beda huruf, Lainnya terkunci, Nominal/Jenis/Deskripsi/Sumber/Tanggal WIB, FK Kategori milik Pengguna yang sama
-  - Migrasi dijalankan ke Neon `dev`
+  - **Maksud:** membangun tabel dan aturan data yang dipakai semua spec berikutnya. Aturan dijaga di Postgres (ADR 0004), jadi Asisten, Koreksi Manual, CLI, dan bot Telegram nanti tidak bisa merusak data walau salah satunya lupa validasi. Dikerjakan pertama karena semua task lain butuh database.
+  - `src/lib/server/db/index.ts`:
+    - `buatDb(url)` memakai driver `neon-http` untuk dev dan production.
+    - `buatDbTest()` membuat PGlite baru dan menjalankan semua migrasi, jadi test memakai skema dan trigger yang persis sama dengan production.
+  - Schema:
+    - Tabel Better Auth (`user`, `session`, `account`, `verification`) dari `npx auth@latest generate`.
+    - Tabel domain `daftar_undangan`, `kategori`, `transaksi` beserta check constraint, unique index `lower(nama)`, dan foreign key gabungan `(kategori_id, pengguna_id)`, sehingga Transaksi tidak bisa memakai Kategori milik Pengguna lain.
+  - Migrasi custom (drizzle-kit `--custom`) berisi tiga trigger:
+    - `user_kategori_awal`: membuat 6 Kategori dalam statement yang sama dengan pembuatan Pengguna, jadi atomik tanpa transaksi.
+    - `kategori_bawaan_terkunci`: menolak hapus/ganti nama Lainnya.
+    - `transaksi_diubah_pada`: mengisi waktu terakhir diubah.
+  - Test (TDD, satu test atau lebih per kriteria) terhadap PGlite:
+    - Kategori awal lengkap dan tidak dobel saat login ulang.
+    - Pengguna batal dibuat bila Kategori awal gagal.
+    - Nama Kategori unik tanpa beda huruf, tapi boleh sama antar-Pengguna.
+    - Lainnya tidak bisa dihapus/diganti nama.
+    - Nominal ≥ 1 dan Rp5 miliar terbaca utuh.
+    - Jenis dan Sumber hanya nilai yang sah; Deskripsi 1-100 karakter setelah trim.
+    - Tanggal default WIB, termasuk saat UTC masih hari sebelumnya.
+    - Kategori milik Pengguna lain ditolak; query per Pengguna tidak bocor.
+  - Jalankan migrasi ke Neon `dev` (`pnpm db:migrate`).
+  - **Selesai bila:** semua test task ini hijau di PGlite, migrasi berhasil di Neon `dev`, dan tabel terlihat di Neon Console.
   - _Requirements: 3.1, 3.2, 3.3, 3.4, 4.1, 4.2, 4.3, 4.4, 4.5, 5.1, 5.2, 5.3, 5.4, 5.5, 5.6, 5.7, 5.8, 5.9_
 
 - [ ] 3. CLI Daftar Undangan
-  - `src/lib/server/undangan.ts` (`tambahUndangan`, `hapusUndangan` satu CTE, `daftarUndangan`) dan `jalankanCli(argv, db, tulis)`
-  - `scripts/undangan.ts` mencetak database tujuan tanpa password, lalu menjalankan perintah; script `pnpm undangan`
-  - Test PGlite: lowercase, tanpa duplikat, email tidak valid → kode keluar 1, hapus mencabut sesi tapi data tetap, diundang lagi memakai Pengguna yang sama, `daftar` menandai pernah login
-  - Coba manual ke Neon `dev`
+  - **Maksud:** memberi pemilik cara mengatur siapa yang boleh masuk tanpa halaman admin. Dikerjakan sebelum login, karena login butuh minimal satu email di Daftar Undangan untuk dicoba.
+  - `src/lib/server/undangan.ts`:
+    - `tambahUndangan`: email dinormalisasi huruf kecil, tanpa duplikat.
+    - `hapusUndangan`: satu CTE yang menghapus undangan dan semua sesi Pengguna dengan email itu, jadi akses langsung tercabut tanpa butuh transaksi.
+    - `daftarUndangan`: semua email + tanda sudah pernah login.
+  - `jalankanCli(argv, db, tulis)` berisi logika CLI (parsing perintah, validasi email, kode keluar), terpisah dari koneksi database supaya bisa dites dengan PGlite.
+  - `scripts/undangan.ts` dan script `pnpm undangan`: membaca `DATABASE_URL`, mencetak host + nama branch Neon tanpa password, lalu menjalankan perintah. Cetakan ini mencegah salah mengubah database production saat mengira sedang di `dev`.
+  - Test PGlite:
+    - Tambah valid, tambah duplikat, dan email tidak valid (kode keluar 1, tidak ada yang tersimpan).
+    - Hapus mencabut sesi tapi Pengguna/Kategori/Transaksi tetap ada.
+    - Diundang lagi memakai Pengguna yang sama.
+    - `daftar` menandai pernah login.
+    - Database tujuan tercetak tanpa password.
+  - Coba manual ke Neon `dev`: tambah email Naufal, `daftar`, hapus, tambah lagi.
+  - **Selesai bila:** test hijau dan email Naufal ada di Daftar Undangan Neon `dev`, siap untuk task 6.
   - _Requirements: 2.1, 2.2, 2.3, 2.4, 2.5, 2.6, 2.7, 2.8_
 
 - [ ] 4. CI dan deploy pertama ke production
-  - `.github/workflows/ci.yml`: `check`, `lint`, `test` untuk push/PR ke `develop`
-  - `adapter-vercel` region `sin1`, `vercel.json` hanya men-deploy `develop`
-  - Migrasi ke Neon `main`, env production di Vercel, domain production ditambahkan ke redirect Google OAuth
-  - Cek: commit yang CI-nya merah tidak menjadi production; halaman awal tampil di `*.vercel.app`
+  - **Maksud:** membuktikan jalur push → CI → Vercel → production bekerja selagi aplikasi masih sederhana, supaya masalah deploy tidak tercampur dengan masalah login. Sejak task ini, setiap task berikutnya bisa dicoba di production.
+  - `.github/workflows/ci.yml`: `pnpm install --frozen-lockfile`, `pnpm check`, `pnpm lint`, `pnpm test` untuk setiap push dan PR ke `develop`. Test tidak butuh secret karena memakai PGlite.
+  - `adapter-vercel` dengan region `sin1`, supaya function dekat dengan Neon Singapura.
+  - `vercel.json` `git.deploymentEnabled` hanya `develop`: preview deploy dimatikan karena redirect Google OAuth tidak cocok dengan URL preview yang berubah-ubah.
+  - Production:
+    - Jalankan migrasi ke Neon `main`.
+    - Isi env production di Vercel (`DATABASE_URL` Neon `main`, `BETTER_AUTH_SECRET`, `BETTER_AUTH_URL`, `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`).
+    - Tambahkan `https://<domain>.vercel.app/api/auth/callback/google` ke Google OAuth.
+  - Uji pengaman: pastikan pengaturan Deployment Checks aktif di Vercel. Uji nyata (commit dengan test sengaja gagal ke `develop`, cek production tidak berubah, lalu `git revert`) hanya dengan izin Naufal, karena menambah dua commit di history. Branch lain tidak bisa dipakai menguji karena tidak di-deploy sama sekali.
+  - **Selesai bila:** CI hijau di GitHub, halaman awal tampil di `*.vercel.app`, commit dengan CI merah terbukti tidak tayang, dan tidak ada preview deploy untuk branch lain.
   - _Requirements: 7.1, 7.2, 7.3, 7.5_
 
 - [ ] 5. Desain layar Masuk, Ditolak, dan bottom sheet akun di `design/aimoneymonitor.fig`
-  - Buka `design/aimoneymonitor.pen` di OpenPencil, simpan sebagai `design/aimoneymonitor.fig`, hapus `.pen` dari repo
-  - Gambar Masuk, Ditolak (desktop + mobile) dan bottom sheet akun (mobile) dengan komponen dan token yang ada
-  - Naufal review dan edit; Claude membaca ulang perubahannya
+  - **Maksud:** sesuai alur desain, layar digambar dan disetujui dulu sebelum kode, supaya implementasi tidak menebak tampilan. Layar ini belum ada di desain v1.
+  - Konversi file: buka `design/aimoneymonitor.pen` di OpenPencil, simpan sebagai `design/aimoneymonitor.fig`, hapus `.pen` dari repo. OpenPencil hanya menyimpan `.fig`, jadi `.fig` menjadi satu-satunya acuan.
+  - Arah visual memakai `impeccable` dengan konteks `.kiro/steering/product.md`, tanpa membuat `PRODUCT.md` baru.
+  - Gambar dengan komponen dan token yang sudah ada:
+    - **Masuk** (desktop + mobile): nama aplikasi, satu kalimat tujuan, tombol "Masuk dengan Google".
+    - **Ditolak** (desktop + mobile): email yang ditolak, penjelasan belum diundang, tombol "Masuk dengan akun lain".
+    - **Bottom sheet akun** (mobile, dibuka dari avatar di Chat): nama, email, tombol "Keluar dari akun".
+  - Naufal review dan edit di OpenPencil; Claude membaca ulang hasil akhirnya lewat MCP `open-pencil` sebelum task 6 dan 7.
+  - **Selesai bila:** Naufal menyetujui ketiga layar di `.fig`, dan `.fig` di-commit menggantikan `.pen`.
   - _Requirements: 6.7_
 
 - [ ] 6. Login Google dengan Daftar Undangan, end to end
-  - Spike dulu: cookie `amm_ditolak` dari `before` hook sampai ke `/ditolak`, dan adapter Drizzle jalan di `neon-http`; kalau gagal, Naufal memutuskan revisi 1.3
-  - `auth.ts` (Google `select_account` + `requireEmailVerification`, sesi 30 hari, `databaseHooks`, `errorURL`, `sveltekitCookies`) dan `akses.ts` (`cekAkses`, `requirePengguna`)
-  - `hooks.server.ts`: `svelteKitHandler`, `locals.pengguna`, sesi milik email yang dihapus dicabut lalu redirect ke `/ditolak`
-  - Halaman `/masuk` dan `/ditolak` sesuai `.fig`; `/` mengarah ke `/chat` atau `/masuk`
-  - Test: `cekAkses` (tidak diundang, beda huruf besar-kecil, email belum terverifikasi), `requirePengguna`, penolakan sesi, nilai konfigurasi auth
-  - Coba manual: login lokal dengan email diundang dan tidak diundang, lalu di production
+  - **Maksud:** inti spec ini. Hanya email di Daftar Undangan yang bisa masuk, sesi bertahan 30 hari untuk pemakaian harian dari HP, dan akses langsung tercabut saat email dihapus.
+  - **Spike dulu** (maks setengah hari), karena docs Better Auth tidak menjelaskan dua hal:
+    - (a) Apakah cookie `amm_ditolak` yang ditulis dari `before` hook sampai ke halaman `/ditolak` saat login ditolak di tengah callback OAuth.
+    - (b) Apakah adapter Drizzle jalan di driver `neon-http` yang tidak mendukung transaksi.
+    - Kalau (a) gagal, Naufal memutuskan revisi kriteria 1.3 (halaman Ditolak tanpa email). Kalau (b) gagal, catat ADR revisi driver.
+  - `src/lib/server/auth.ts`:
+    - Google dengan `prompt: "select_account"` (pemilihan akun selalu muncul) dan `requireEmailVerification`.
+    - Sesi `expiresIn` 30 hari dan `updateAge` 1 hari.
+    - `databaseHooks.user.create.before` dan `session.create.before` memanggil `cekAkses`.
+    - `onAPIError.errorURL: "/ditolak"`.
+    - Plugin `sveltekitCookies` di posisi terakhir.
+  - `src/lib/server/akses.ts`:
+    - `cekAkses(db, email, emailVerified)` mencocokkan email tanpa beda huruf besar-kecil.
+    - `requirePengguna(locals)` redirect ke `/masuk` bila tanpa sesi.
+  - `src/hooks.server.ts`:
+    - `svelteKitHandler`.
+    - Mengisi `locals.pengguna` dari `getSession`.
+    - Bila sesi milik email yang sudah dihapus dari Daftar Undangan: cabut sesinya, tulis cookie `amm_ditolak`, redirect ke `/ditolak`.
+  - Halaman (tampilan sesuai `.fig` dari task 5):
+    - `/masuk`: tombol Google, `callbackURL: "/chat"`; bila sudah login, langsung ke `/chat`.
+    - `/ditolak`: email dari cookie + "Masuk dengan akun lain".
+    - `/`: diarahkan ke `/chat` atau `/masuk`.
+  - Test:
+    - `cekAkses`: diundang, tidak diundang, beda huruf besar-kecil, email belum terverifikasi.
+    - `requirePengguna` tanpa sesi dan dengan sesi.
+    - Penolakan sesi milik email yang dihapus.
+    - Nilai konfigurasi auth: masa sesi, `updateAge`, `prompt`, `requireEmailVerification`.
+  - Coba manual lokal:
+    - Login dengan email diundang → Chat.
+    - Login dengan email lain → Ditolak menampilkan email itu.
+    - Hapus email lewat CLI → request berikutnya ke Ditolak.
+  - Ulangi di production.
+  - **Selesai bila:** test hijau, ketiga skenario manual berhasil di lokal dan production.
   - _Requirements: 1.1, 1.2, 1.3, 1.4, 1.5, 1.6, 1.7, 1.8, 1.9, 1.10, 6.7, 7.4_
 
 - [ ] 7. Kerangka tampilan dan keluar dari akun
-  - Font JetBrains Mono + Geist dan token warna dari `.fig`
-  - `(app)/+layout`: sidebar (desktop) dan Tab Bar (mobile < 768px) dengan menu aktif; form action `?/keluar`
-  - Kerangka Chat (tombol avatar + bottom sheet akun di mobile), Dashboard, Transaksi, Kategori; tiap `+page.server.ts` memanggil `requirePengguna`
-  - Cek manual tampilan vs `.fig` di lebar 390 dan 1440
+  - **Maksud:** memberi semua halaman navigasi dan tampilan dasar yang sama, sehingga spec berikutnya tinggal mengisi isi halaman. Dikerjakan setelah login karena semua halaman ini butuh sesi.
+  - Font JetBrains Mono (judul, angka, tombol) + Geist (teks) dan token warna dari `.fig`, didaftarkan sekali di CSS global supaya semua halaman konsisten.
+  - `(app)/+layout.svelte`:
+    - Sidebar di desktop (menu + nama Pengguna + "Keluar dari akun").
+    - Tab Bar di mobile (< 768px).
+    - Menu aktif ditandai dari URL.
+  - Form action `?/keluar`: `auth.api.signOut`, lalu redirect ke `/masuk`.
+  - Kerangka halaman:
+    - Chat: judul + tombol avatar yang membuka bottom sheet akun di mobile.
+    - Dashboard, Transaksi, Kategori: judul saja.
+    - Setiap `+page.server.ts` memanggil `requirePengguna`, karena layout tidak menjaga form action.
+  - Cek manual tampilan vs `.fig` di lebar 390 dan 1440, termasuk menu aktif dan logout.
+  - **Selesai bila:** keempat halaman bisa dibuka bergantian di desktop dan mobile, logout kembali ke Masuk, dan tampilan cocok dengan `.fig`.
   - _Requirements: 6.1, 6.2, 6.3, 6.4, 6.5, 6.6, 6.7_
 
 - [ ] 8. Penutup spec
-  - Cek manual seluruh alur di production (login, ditolak, navigasi, keluar, CLI hapus → sesi tercabut)
-  - `pnpm check`, `pnpm lint`, `pnpm test` hijau; skill `code-review` dijalankan, temuannya diperbaiki atau dilaporkan
-  - Refresh steering: `structure.md` dan perintah di `tech.md` sesuai kode nyata
+  - **Maksud:** memastikan spec benar-benar selesai di production, kodenya bersih, dan steering sesuai dengan yang dibangun, supaya spec `asisten-chat` mulai dari dasar yang benar.
+  - Cek manual seluruh alur di production:
+    - Login, ditolak, navigasi keempat halaman, keluar.
+    - CLI `hapus` → sesi tercabut → diundang lagi → data lama kembali.
+  - `pnpm check`, `pnpm lint`, `pnpm test` hijau.
+  - Skill `code-review` dijalankan pada seluruh perubahan spec; temuannya diperbaiki atau dilaporkan.
+  - Refresh steering: `structure.md` dan bagian Perintah di `tech.md` disesuaikan dengan kode nyata, merujuk `#[[file:package.json]]`.
+  - **Selesai bila:** semua task di atas tercentang, review selesai, steering diperbarui, dan Naufal menyetujui spec ditutup.
   - _Requirements: 1.2, 1.7, 2.4, 6.5, 7.3, 7.4_

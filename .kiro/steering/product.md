@@ -24,14 +24,14 @@ Istilah domain wajib mengikuti #[[file:GLOSSARY.md]], di UI, kode, dan dokumen.
 - **Kategori:** per Pengguna, 6 Kategori awal (Makan, Transport, Tagihan, Belanja, Gaji, Lainnya). Lainnya terkunci. Menghapus Kategori memindahkan Transaksinya ke Lainnya.
 - **Asisten** (kewenangan dicek di server, di dalam tool, bukan hanya di prompt):
 
-  | Tindakan | Aturan |
-  |---|---|
-  | Catat Transaksi baru | Langsung tersimpan; Kartu Aksi dengan tombol Batal yang berlaku selama Transaksi itu masih ada |
-  | Ubah/hapus satu Transaksi | Jalan setelah Pengguna mengonfirmasi di Kartu Aksi |
-  | Hapus massal | Tidak bisa; arahkan ke Koreksi Manual |
-  | Menjawab pertanyaan | Selalu boleh, angka dari query database |
-  | Memilih Kategori | Hanya dari daftar Pengguna, yang tidak cocok ke Lainnya |
-  | Info kurang/ambigu | Bertanya balik, tidak menebak |
+  | Tindakan                  | Aturan                                                                                         |
+  | ------------------------- | ---------------------------------------------------------------------------------------------- |
+  | Catat Transaksi baru      | Langsung tersimpan; Kartu Aksi dengan tombol Batal yang berlaku selama Transaksi itu masih ada |
+  | Ubah/hapus satu Transaksi | Jalan setelah Pengguna mengonfirmasi di Kartu Aksi                                             |
+  | Hapus massal              | Tidak bisa; arahkan ke Koreksi Manual                                                          |
+  | Menjawab pertanyaan       | Selalu boleh, angka dari query database                                                        |
+  | Memilih Kategori          | Hanya dari daftar Pengguna, yang tidak cocok ke Lainnya                                        |
+  | Info kurang/ambigu        | Bertanya balik, tidak menebak                                                                  |
 
 - **Jatah Harian:** 50 pesan per Pengguna per hari, reset 00:00 WIB; pesan maksimal 500 karakter.
 - **Percakapan** disimpan: tampil 50 pesan terakhir + "Muat lebih lama"; konteks ke model hanya pesan hari ini, maksimal 20.

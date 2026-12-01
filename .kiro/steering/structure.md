@@ -4,20 +4,20 @@ Struktur yang direncanakan; di-refresh setelah scaffolding selesai.
 
 ## Folder
 
-| Folder | Isi |
-|---|---|
-| `src/routes/` | Halaman dan endpoint. Grup `(app)/` untuk halaman yang butuh login (`chat`, `dashboard`, `transaksi`, `kategori`); `masuk` dan `ditolak` di luar grup |
-| `src/hooks.server.ts` | Memasang handler Better Auth dan memuat sesi ke `locals` |
-| `src/lib/server/db/` | Schema Drizzle dan koneksi database |
-| `src/lib/server/` | Modul domain per istilah glossary (`transaksi`, `kategori`, `arus-bulanan`, `undangan`, ...) |
-| `src/lib/server/asisten/` | Modul Asisten: prompt, tool, aturan kewenangan, Jatah Harian |
-| `src/lib/components/` | Komponen Svelte reusable (Kartu Aksi, Tab Bar, ...) |
-| `scripts/` | CLI pemilik, mis. `undangan.ts` |
-| `drizzle/` | Migrasi hasil drizzle-kit |
-| `evals/` | Skrip eval kualitas model dengan contoh chat Indonesia (manual) |
-| `design/` | `aimoneymonitor.fig` (OpenPencil), acuan visual semua layar |
-| `docs/adr/` | Keputusan arsitektur |
-| `.kiro/specs/` | Spec per fitur (requirements, design, tasks) |
+| Folder                    | Isi                                                                                                                                                   |
+| ------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `src/routes/`             | Halaman dan endpoint. Grup `(app)/` untuk halaman yang butuh login (`chat`, `dashboard`, `transaksi`, `kategori`); `masuk` dan `ditolak` di luar grup |
+| `src/hooks.server.ts`     | Memasang handler Better Auth dan memuat sesi ke `locals`                                                                                              |
+| `src/lib/server/db/`      | Schema Drizzle dan koneksi database                                                                                                                   |
+| `src/lib/server/`         | Modul domain per istilah glossary (`transaksi`, `kategori`, `arus-bulanan`, `undangan`, ...)                                                          |
+| `src/lib/server/asisten/` | Modul Asisten: prompt, tool, aturan kewenangan, Jatah Harian                                                                                          |
+| `src/lib/components/`     | Komponen Svelte reusable (Kartu Aksi, Tab Bar, ...)                                                                                                   |
+| `scripts/`                | CLI pemilik, mis. `undangan.ts`                                                                                                                       |
+| `drizzle/`                | Migrasi hasil drizzle-kit                                                                                                                             |
+| `evals/`                  | Skrip eval kualitas model dengan contoh chat Indonesia (manual)                                                                                       |
+| `design/`                 | `aimoneymonitor.fig` (OpenPencil), acuan visual semua layar                                                                                           |
+| `docs/adr/`               | Keputusan arsitektur                                                                                                                                  |
+| `.kiro/specs/`            | Spec per fitur (requirements, design, tasks)                                                                                                          |
 
 ## Konvensi
 

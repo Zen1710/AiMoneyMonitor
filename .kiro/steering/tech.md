@@ -4,15 +4,15 @@ Keputusan stack dan alasannya ada di `docs/adr/`. Versi library dibaca dari `pac
 
 ## Stack
 
-| Bagian | Pilihan | Alasan singkat |
-|---|---|---|
-| Framework | SvelteKit (Svelte 5, TypeScript), pnpm | Sudah dikuasai, ringkas untuk app kecil (ADR 0002) |
-| Hosting | Vercel Hobby, region `sin1` | SSR + streaming AI tanpa batas CPU ketat (ADR 0002) |
-| Database | Postgres Neon Free, region Singapura; branch `dev` untuk development | Gratis, branch database (ADR 0002) |
-| ORM | Drizzle + drizzle-kit (migrasi di-commit) | Schema di TypeScript, ringan di serverless |
-| Auth | Better Auth, login Google, sesi di database | Sesi bisa dicabut saat email dihapus dari Daftar Undangan |
-| AI | Anthropic API lewat `@anthropic-ai/sdk` | Strict tool use, prompt caching, data tidak dipakai training (ADR 0003) |
-| Test | Vitest + PGlite | Postgres asli di memori, tanpa Neon/internet |
+| Bagian    | Pilihan                                                              | Alasan singkat                                                          |
+| --------- | -------------------------------------------------------------------- | ----------------------------------------------------------------------- |
+| Framework | SvelteKit (Svelte 5, TypeScript), pnpm                               | Sudah dikuasai, ringkas untuk app kecil (ADR 0002)                      |
+| Hosting   | Vercel Hobby, region `sin1`                                          | SSR + streaming AI tanpa batas CPU ketat (ADR 0002)                     |
+| Database  | Postgres Neon Free, region Singapura; branch `dev` untuk development | Gratis, branch database (ADR 0002)                                      |
+| ORM       | Drizzle + drizzle-kit (migrasi di-commit)                            | Schema di TypeScript, ringan di serverless                              |
+| Auth      | Better Auth, login Google, sesi di database                          | Sesi bisa dicabut saat email dihapus dari Daftar Undangan               |
+| AI        | Anthropic API lewat `@anthropic-ai/sdk`                              | Strict tool use, prompt caching, data tidak dipakai training (ADR 0003) |
+| Test      | Vitest + PGlite                                                      | Postgres asli di memori, tanpa Neon/internet                            |
 
 ## Perintah (direncanakan, dikonfirmasi setelah scaffolding)
 
